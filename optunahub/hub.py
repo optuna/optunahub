@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import os
 import re
@@ -90,6 +91,8 @@ def load_module(
                 ref=ref,
                 cache_dir_prefix=cache_dir_prefix,
             )
+        importlib.invalidate_caches()
+        _clear_submodules(f"optunahub_registry.package.{package.replace('/', '.')}")
 
     local_registry_root = os.path.join(cache_dir_prefix, registry_root)
     module = load_local_module(
@@ -182,6 +185,13 @@ def _download_via_github_api(  # pragma: no cover
         shutil.move(os.path.join(tmpdir, dir_path), package_cache_dir)
 
 
+def _clear_submodules(module_name: str) -> None:
+    prefix = f"{module_name}."
+    for name in list(sys.modules):
+        if name.startswith(prefix):
+            del sys.modules[name]
+
+
 def load_local_module(
     package: str,
     *,
@@ -215,9 +225,7 @@ def load_local_module(
     previous_module = sys.modules.get(module_name)
     if previous_module is not None and previous_module.__file__ != module.__file__:
         # Relative imports must come from the newly selected registry root.
-        for name in list(sys.modules):
-            if name.startswith(module_name + "."):
-                del sys.modules[name]
+        _clear_submodules(module_name)
     sys.modules[module_name] = module
     spec.loader.exec_module(module)
 
