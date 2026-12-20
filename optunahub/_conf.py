@@ -12,20 +12,17 @@ def cache_home() -> str:
     """
 
     optunahub_cache_home_env = os.getenv("OPTUNAHUB_CACHE_HOME")
-    if optunahub_cache_home_env is not None:
+    if optunahub_cache_home_env:
         return optunahub_cache_home_env
 
     if platform.system() == "Windows":  # NOTE: unverified
         return os.path.join(
-            os.getenv(
-                "LOCALAPPDATA",
-                os.path.join(os.path.expanduser("~"), "AppData", "Local"),
-            ),
+            os.getenv("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
             "optunahub",
             "cache",
         )
     else:  # UNIX-like
         return os.path.join(
-            os.getenv("XDG_CACHE_HOME", os.path.join(os.path.expanduser("~"), ".cache")),
+            os.getenv("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"),
             "optunahub",
         )

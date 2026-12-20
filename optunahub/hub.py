@@ -104,9 +104,15 @@ def _extract_hostname(url: str) -> str | None:
     if "://" in url:
         return urlparse(url).hostname
     else:
-        # NOTE(kAIto47802) Extract hostname: skip optional user@, capture up to `:`, ignore the rest.
-        match = re.match(r"(?:.+@)?([^:]+)(?::.*)?", url)
-        return match and match.group(1)
+        # NOTE(kAIto47802) Extract hostname: skip optional user@, capture up to `:` or `/`, ignore the rest.
+        match = re.match(r"^(?:[^@:/]+@)?([^@:/]+)(?:[:/].*)?$", url)
+        return match.group(1) if match else None
+
+
+def _build_git_repo_url(base_url: str, repo_owner: str, repo_name: str) -> str:
+    if "://" in base_url:
+        return f"{base_url.rstrip('/')}/{repo_owner}/{repo_name}"
+    return f"{base_url.rstrip(':/')}:{repo_owner}/{repo_name}"
 
 
 def _download_via_git(
@@ -117,8 +123,7 @@ def _download_via_git(
     ref: str,
     cache_dir_prefix: str,
 ) -> None:
-    repo_url_separator = "/" if "://" in base_url else ":"
-    repo_url = f"{base_url.rstrip('/')}{repo_url_separator}{repo_owner}/{repo_name}"
+    repo_url = _build_git_repo_url(base_url, repo_owner, repo_name)
     with tempfile.TemporaryDirectory() as tmpdir:
         # Initialize a temporary Git repository to perform sparse checkout.
         repo = Repo.init(tmpdir)
